@@ -53,48 +53,20 @@
 
   <div class="notice">Problem z podglądem? <a href="AI NAUKA - informacje.pdf" target="_blank" rel="noopener">Otwórz PDF bezpośrednio</a>.</div>
 
-  <script>
-    // Ścieżka do pliku PDF (musi być w tym samym katalogu co index.html)
-    const pdfPath = 'AI NAUKA - informacje.pdf';
-    const iframe = document.getElementById('pdfFrame');
-    const pdfjsViewer = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/web/viewer.html';
-    const absolutePdfUrl = new URL(pdfPath, window.location.href).href;
+<script>
+  // ten sam katalog, ta sama domena → brak CORS
+  const pdfPath = 'AI NAUKA - informacje.pdf';
+  const encoded = encodeURI(pdfPath) + '#view=FitH'; // dopasuj do szerokości
 
-    (async () => {
-      let okPdf = false, ctype = '';
-      try {
-        const head = await fetch(absolutePdfUrl, { method: 'HEAD' });
-        ctype = (head.headers.get('content-type') || '').toLowerCase();
-        okPdf = head.ok && ctype.includes('pdf');
-      } catch (_) {}
+  // ustawiamy src w iframe
+  const iframe = document.getElementById('pdfFrame');
+  iframe.src = encoded;
 
-      // Jeśli HEAD nie działa (np. Cloudflare 405), spróbuj GET z Range
-      if (!okPdf) {
-        try {
-          const get = await fetch(absolutePdfUrl, { headers: { Range: 'bytes=0-0' } });
-          ctype = (get.headers.get('content-type') || '').toLowerCase();
-          okPdf = (get.ok || get.status === 206) && ctype.includes('pdf');
-        } catch (_) {}
-      }
-
-      if (okPdf) {
-        const params = new URLSearchParams({ file: absolutePdfUrl, zoom: 'page-fit' });
-        iframe.src = `${pdfjsViewer}?${params.toString()}`;
-      } else {
-        useNativeEmbed();
-      }
-    })();
-
-    function useNativeEmbed(){
-      const parent = iframe.parentElement;
-      const embed = document.createElement('embed');
-      embed.src = absolutePdfUrl + '#zoom=page-fit';
-      embed.type = 'application/pdf';
-      embed.style.width = '100%';
-      embed.style.height = '100%';
-      parent.replaceChild(embed, iframe);
-    }
-  </script>
+  // poprawiamy linki (na wypadek spacji/PL znaków)
+  document.getElementById('downloadBtn').href = encodeURI(pdfPath);
+  document.getElementById('openNative').href = encodeURI(pdfPath);
+  // link w dole strony też można podmienić jeśli ma ID; jeśli nie — zostaw jak jest
+</script>
 </body>
 </html>
 
