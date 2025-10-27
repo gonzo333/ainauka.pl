@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Podgląd PDF</title>
+  <link rel="stylesheet" href="viewer.css">
+  <script src="pdf.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #eee; }
+    #viewerContainer { height: 100vh; overflow: auto; text-align: center; }
+    canvas { margin: 10px auto; display: block; background: white; box-shadow: 0 0 10px rgba(0,0,0,0.2); }
+  </style>
+</head>
+<body>
+  <div id="viewerContainer"></div>
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const file = urlParams.get('file') || 'AI_NAUKA_informacje.pdf';
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.js';
+
+    const container = document.getElementById('viewerContainer');
+
+    pdfjsLib.getDocument(file).promise.then(pdf => {
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        pdf.getPage(pageNumber).then(page => {
+          const viewport = page.getViewport({ scale: 1.2 });
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+          container.appendChild(canvas);
+
+          page.render({ canvasContext: context, viewport: viewport });
+        });
+      }
+    }).catch(err => {
+      container.innerHTML = `<p style="color:red;">Błąd: ${err.message}</p>`;
+    });
+  </script>
+</body>
+</html>
