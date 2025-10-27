@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI NAUKA - szkoła wyobraźni</title>
+  <meta name="description" content="Wersja online prezentacji w formacie PDF — przeglądaj w przeglądarce lub pobierz plik." />
+  <meta property="og:title" content="Prezentacja — wersja online (PDF)" />
+  <meta property="og:description" content="Przeglądaj prezentację 1:1 w przeglądarce albo pobierz PDF." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root { --bg: #0b1220; --card: #0e1729; --text: #e5e7eb; --muted: #94a3b8; --accent: #60a5fa; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji"; background: linear-gradient(180deg, var(--bg), #0a0f1a); color: var(--text); }
+    .shell { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+    header { display:flex; align-items:center; gap:.75rem; padding: .9rem 1rem; background: rgba(14, 23, 41, .75); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(148, 163, 184, .15); position: sticky; top: 0; z-index: 10; }
+    header .dot { width: .6rem; height: .6rem; border-radius: 999px; background: #22c55e; box-shadow: 0 0 12px rgba(34,197,94,.7); }
+    header h1 { font-size: 1rem; font-weight: 600; letter-spacing:.2px; margin: 0; }
+    header .spacer { flex: 1; }
+    .btn { appearance: none; border: 1px solid rgba(148,163,184,.25); background: rgba(2,6,23,.35); color: var(--text); border-radius: .75rem; padding: .5rem .75rem; font-size: .9rem; text-decoration: none; display:inline-flex; align-items:center; gap:.5rem; transition: transform .08s ease, background .2s ease, border-color .2s ease; }
+    .btn:hover { background: rgba(2,6,23,.55); border-color: rgba(148,163,184,.45); }
+    .btn:active { transform: translateY(1px) scale(.995); }
+    .viewer { height: calc(100vh - 64px); }
+    iframe { width: 100%; height: 100%; border: 0; background: #111827; }
+    .notice { position: fixed; right: .75rem; bottom: .75rem; background: rgba(2,6,23,.65); border: 1px solid rgba(148,163,184,.2); padding:.65rem .75rem; border-radius:.75rem; font-size:.85rem; color: var(--muted); }
+    .notice a { color: var(--accent); text-decoration: none; }
+    @media (max-width: 640px){ header h1{ display:none } .viewer { height: calc(100vh - 56px); } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      
+      <h1>AI NAUKA - biuletyn informacyjny</h1>
+      <div class="spacer"></div>
+      <a class="btn" id="downloadBtn" href="AI NAUKA - informacje.pdf" download>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Pobierz PDF
+      </a>
+      <a class="btn" id="openNative" href="AI NAUKA - informacje.pdf" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M14 3h7m0 0v7m0-7L10 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Otwórz w przeglądarce
+      </a>
+    </header>
+
+    <main class="viewer" role="main">
+      <iframe id="pdfFrame" title="Podgląd prezentacji PDF" loading="eager">
+        Ładowanie podglądu…
+      </iframe>
+    </main>
+  </div>
+
+  <div class="notice">Problem z podglądem? <a href="AI NAUKA - informacje.pdf" target="_blank" rel="noopener">Otwórz PDF bezpośrednio</a>.</div>
+
+  <script>
+    // Ścieżka do pliku PDF (musi być w tym samym katalogu co index.html)
+    const pdfPath = 'AI NAUKA - informacje.pdf';
+    const iframe = document.getElementById('pdfFrame');
+    const pdfjsViewer = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/web/viewer.html';
+    const absolutePdfUrl = new URL(pdfPath, window.location.href).href;
+
+    (async () => {
+      let okPdf = false, ctype = '';
+      try {
+        const head = await fetch(absolutePdfUrl, { method: 'HEAD' });
+        ctype = (head.headers.get('content-type') || '').toLowerCase();
+        okPdf = head.ok && ctype.includes('pdf');
+      } catch (_) {}
+
+      // Jeśli HEAD nie działa (np. Cloudflare 405), spróbuj GET z Range
+      if (!okPdf) {
+        try {
+          const get = await fetch(absolutePdfUrl, { headers: { Range: 'bytes=0-0' } });
+          ctype = (get.headers.get('content-type') || '').toLowerCase();
+          okPdf = (get.ok || get.status === 206) && ctype.includes('pdf');
+        } catch (_) {}
+      }
+
+      if (okPdf) {
+        const params = new URLSearchParams({ file: absolutePdfUrl, zoom: 'page-fit' });
+        iframe.src = `${pdfjsViewer}?${params.toString()}`;
+      } else {
+        useNativeEmbed();
+      }
+    })();
+
+    function useNativeEmbed(){
+      const parent = iframe.parentElement;
+      const embed = document.createElement('embed');
+      embed.src = absolutePdfUrl + '#zoom=page-fit';
+      embed.type = 'application/pdf';
+      embed.style.width = '100%';
+      embed.style.height = '100%';
+      parent.replaceChild(embed, iframe);
+    }
+  </script>
+</body>
+</html>
+
+<!--
+Cloudflare Pages (lub niektóre serwery) mogą blokować fullscreen nagłówkiem Permissions-Policy.
+Jeśli chcesz korzystać z pełnego ekranu PDF.js, dodaj plik `_headers` z treścią:
+
+/*
+  Permissions-Policy: fullscreen=(self "https://cdnjs.cloudflare.com")
+
+Jeżeli PDF nadal się nie ładuje, upewnij się że:
+- plik „oferta.pdf” istnieje dokładnie w tym samym katalogu co index.html,
+- nie ma przekierowania SPA dla *.pdf (w _redirects ustaw: /*.pdf  /:splat  200!),
+- nazwa pliku nie zawiera spacji ani polskich znaków.
+-->
